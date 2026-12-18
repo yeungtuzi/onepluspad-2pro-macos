@@ -465,6 +465,68 @@ struct Job {
   uint64_t content = 0;   // unchanged by refresh/retry; one presentation per new swap state
   uint64_t holdWatermark = 0;   // active GPU display-hold watermark at swap admission (0: none)
 };
+// Per-swap GPU sync state captured at swap_submit() admission time, before IOMobileFramebufferLegacy queues the swap behind an
+// earlier frame's VSync/flip. program_hardware_gated() consumes it by swapID so a delayed program step never captures a later
+// frame's DisplayHold watermark or fence.
+struct SwapSync {
+  uint32_t swapID = 0;
+  bool valid = false;
+  uint64_t holdWatermark = 0;
+  bool fenced = false;
+  uint32_t fence = 0;
+};
+struct SwapSyncTable {
+  static constexpr unsigned kSlots = 16;   // matches NativeGopDisplay::fSubmitTime[16]
+  SwapSync slots[kSlots]{};
+
+  void reset()
+  {
+    for (unsigned i = 0; i < kSlots; ++i) slots[i] = SwapSync{};
+  }
+  void record(uint32_t swapID, uint64_t holdWatermark, bool fenced, uint32_t fence)
+  {
+    if (!swapID || (!holdWatermark && !fenced)) return;
+    SwapSync &s = slots[swapID & (kSlots - 1)];
+    s.swapID = swapID;
+    s.valid = true;
+    s.holdWatermark = holdWatermark;
+    s.fenced = fenced;
+    s.fence = fence;
+  }
+  void cancel(uint32_t swapID)
+  {
+    if (!swapID) return;
+    SwapSync &s = slots[swapID & (kSlots - 1)];
+    if (s.valid && s.swapID == swapID) s = SwapSync{};
+  }
+  bool take(uint32_t swapID, SwapSync *out)
+  {
+    if (!swapID || !out) return false;
+    SwapSync &s = slots[swapID & (kSlots - 1)];
+    if (!s.valid || s.swapID != swapID) return false;
+    *out = s;
+    s = SwapSync{};
+    return true;
+  }
+};
+// Tracks the newest ring-0 GPU fence already waited while draining job.holdWatermark so a merged job carrying both
+// holdWatermark and fenced waits on job.fence iff the hold retired cleanly and ring 0 has not already covered job.fence.
+struct HoldFenceCover {
+  uint32_t waitedRing0 = 0;
+  bool hasRing0 = false;
+
+  void noteWaited(uint32_t ring, uint32_t seqno)
+  {
+    if (ring == 0 && (!hasRing0 || static_cast<int32_t>(seqno - waitedRing0) > 0)) {
+      waitedRing0 = seqno;
+      hasRing0 = true;
+    }
+  }
+  bool needsFence(const Job &job, bool holdRetired) const
+  {
+    return holdRetired && job.fenced && (!hasRing0 || static_cast<int32_t>(job.fence - waitedRing0) > 0);
+  }
+};
 // A waiting job and a newer one: the newer state, the larger kind, a refresh only if both were, the fence of whichever has one, the
 // union of what both had to compose of layer 0 (the frames merged were never drawn, so each one's change is still to show).
 inline Job mergeJobs(const Job &older, const Job &newer)
@@ -545,6 +607,35 @@ inline Admission admitSwap(Slot &slot, const Busy &busy, const Job &job, const L
   a.abortBusy = busy.refresh && a.waitSerial && a.waitSerial >= busy.serial;
   return a;
 }
+// The swaps programmed into commits that have not latched, oldest first. The work loop keeps programming the swaps that become ready
+// while one waits (the copy thread merges their jobs into the one it shows next), so a refresh shows every layer's newest state. They
+// complete in the order they were programmed, each once the job with its serial (or a newer one) is done: the family takes a completed
+// swap's layers as the ones on screen, so a swap completed before an older one would hand back a surface the panel still shows.
+template <typename Swap, unsigned N>
+struct InFlight {
+  struct Entry {
+    Swap *swap = nullptr;
+    uint32_t id = 0;
+    uint64_t serial = 0;
+    uint64_t start = 0;
+  };
+  Entry entry[N];
+  unsigned first = 0, count = 0;
+
+  bool empty() const { return !count; }
+  bool full() const { return count == N; }
+  const Entry &front() const { return entry[first]; }
+  uint64_t lastSerial() const { return count ? entry[(first + count - 1) % N].serial : 0; }
+  void push(const Entry &e) { entry[(first + count++) % N] = e; }
+  bool popDone(uint64_t done, Entry *out)
+  {
+    if (!count || entry[first].serial > done) return false;
+    *out = entry[first];
+    first = (first + 1) % N;
+    --count;
+    return true;
+  }
+};
 // The copy thread takes the waiting job (under the lock) and is busy with it until finishJob.
 inline bool takeJob(Slot &slot, Busy &busy, Job *job)
 {
@@ -782,8 +873,7 @@ struct Pipeline {
   LayerState layers;
   uint64_t serial = 0, content = 0;
   unsigned refreshLeft = 0;
-  bool pending = false;     // the current swap waits for its completion rule
-  uint64_t waitSerial = 0;  // ... the job it waits for (admitSwap)
+  bool pending = false;     // a swap waits for its completion rule
   bool damage = false;      // native-gop-display-damage: a new frame's job takes its swap's dirty region
   bool afterOff = false;    // layer 0 was turned off since the last frame: the panel shows black, not the frame the region is about
 
@@ -862,11 +952,10 @@ struct Pipeline {
   {
     return unfinished && forcedRefreshJob(job);
   }
-  // The swap that waited completes; a flipped frame needs no refresh copies.
+  // The last swap that waited completed; a flipped frame needs no refresh copies.
   void swapDone(bool flipped)
   {
     pending = false;
-    waitSerial = 0;
     if (flipped) refreshLeft = 0;
   }
 };

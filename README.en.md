@@ -7,7 +7,7 @@
 
 The OnePlus Pad 2 Pro runs macOS directly, with touch, a pressure-sensitive stylus and the magnetic keyboard; the CPU performance of its Snapdragon 8 Elite sits between Apple M2 and M3.
 
-[![release](https://img.shields.io/badge/release-v0.10.2_preview-orange)](CHANGELOG.en.md) ![macOS](https://img.shields.io/badge/macOS-27.3-lightgrey) [![license](https://img.shields.io/badge/license-BSD--2--Clause--Patent-blue)](LICENSES/)
+[![release](https://img.shields.io/badge/release-v0.10.3_preview-orange)](CHANGELOG.en.md) ![macOS](https://img.shields.io/badge/macOS-27.3-lightgrey) [![license](https://img.shields.io/badge/license-BSD--2--Clause--Patent-blue)](LICENSES/)
 
 [Highlights](#highlights) · [Status](#status) · [Install](#install) · [FAQ](#faq) · [How it works](#how-it-works) · [Sponsor](#sponsor) · [中文](README.md)
 
@@ -43,22 +43,23 @@ Demos and development updates are published on Xiaohongshu (RED) as [yzddmr6](ht
 | ✅ | Performance | All eight CPU cores enabled; about 14.8 GiB usable on the 16 GB model |
 | ✅ | Storage | Installed on the internal storage; data persists across restarts |
 | ✅ | Display and graphics | Adreno 830 hardware acceleration, 120 Hz refresh rate, hardware cursor and [five HiDPI scales](docs/hidpi.en.md) |
-| ✅ | Brightness and rotation | Brightness control, native auto-brightness and auto-rotation in all four orientations, with touch following |
+| ✅ | Brightness and rotation | Brightness control, native auto-brightness and auto-rotation in all four orientations, with touch following; Lock Rotation in the status menu |
 | ✅ | Touchscreen | Native multi-touch: direct finger operation, scrolling with momentum, pinch zoom and multi-finger gestures; shows the on-screen keyboard automatically when the keyboard cover is detached with no external keyboard connected, hides it when reattached, and works on the lock screen and at the login window |
-| ✅ | Stylus | Writing with pressure and tilt; charging the stylus under macOS is not yet supported |
+| ✅ | Stylus | Writing with pressure and tilt; charges the stylus while it is attached to the tablet |
 | ✅ | Keyboard cover | Keyboard with Mac key positions (Command on both sides of the space bar, Option outside it, the magnifier key as fn), media keys, Caps Lock indicator and trackpad |
 | ✅ | Trackpad | The keyboard cover's trackpad works as a native trackpad: tap, drag, secondary click, scrolling with momentum, zoom; three or four fingers switch desktops and open Mission Control; adjustable in the Trackpad pane of System Settings |
-| ✅ | Wi‑Fi | Connects to 5 GHz WPA2 networks from the system Wi‑Fi menu |
+| ✅ | Wi‑Fi | Connects to 5 GHz open, WPA2 and WPA3 networks from the system Wi‑Fi menu |
 | ✅ | Audio | Playback on six speakers; recording on the two built-in microphones, 48 kHz stereo |
 | ✅ | Battery and charging | Battery level, with low-battery warnings and automatic sleep before the battery runs out; the stock 67 W SUPERVOOC charger and USB PD chargers with PPS charge directly through the two charge pumps, other USB PD and QC chargers at 9 V; charging stops when full, with the charge voltage and current following the cell temperature. A computer's USB port supplies too little power, so the battery still drains |
 | 🟡 | Sleep and wake | Deep sleep, with the chip's core power domain off; the display and its link are powered off in sleep; Wi‑Fi reconnects after wake; closing the cover turns the screen off. Only the power key wakes the tablet from sleep; wakes scheduled by the system do not fire yet |
 | ✅ | Thermal protection | Reads hardware temperatures and throttles automatically when overheating |
-| 🟡 | Camera | Photos with front and rear cameras through the ErhaiCamera app (fixed focus); video recording is not yet supported and other apps cannot access the cameras |
+| 🟡 | Camera | The front camera is a system camera that FaceTime, Photo Booth, browsers and other apps can use; the rear camera takes photos only through the ErhaiCamera app; fixed focus |
 | ✅ | Flashlight | Run `erhai-torch on` or `erhai-torch off` in Terminal |
 | ✅ | Multi-boot | Coexists with Ubuntu and Android; switches via the bilingual EN/ZH touch UniXNU boot picker, the menu bar or `boot-switch` |
 | ✅ | Menu bar | Clean icon bar; Bento popover shows CPU, memory, charging protocol/power and expandable full telemetry; restarts into Ubuntu or Android in one click; checks for updates |
 | 🟡 | USB-C peripherals | External USB devices and docks (keyboards, mice, flash drives), including 5 V OTG power and powered docks; plugging in some docks or wired keyboards and mice can trigger a hardware reset |
 | ✅ | Bluetooth | Classic and LE Bluetooth; pairs with keyboards, mice and headphones, and keeps pairings across restarts |
+| 🟡 | AirDrop | Sends and receives files with nearby Macs and iPhones; requires signing out of the Apple Account on the tablet, and connects only in Everyone mode with a 6-digit code |
 | ✅ | Video playback | Hardware decoding for H.264, HEVC (8-bit and 10-bit), VP9 and AV1, including 4K, through VideoToolbox; used by default in Safari, and for H.264 video in Chrome 159 or later; Chrome 158 or earlier decodes in software |
 | ✅ | Video encoding | Hardware encoding for H.264 (`avc1`), HEVC 8-bit (`hvc1`) and HEVC 10-bit Main 10 (`P010`), from 640×480 up to 4K, through VideoToolbox |
 | ✅ | Apple Account and iCloud | Signing in to an Apple Account, the App Store and core iCloud services (push notifications, Calendar, Find My, iCloud Drive) works; Advanced Data Protection requiring Apple's security chip is not supported |
@@ -66,7 +67,7 @@ Demos and development updates are published on Xiaohongshu (RED) as [yzddmr6](ht
 | ❌ | Online system updates, FileVault | Not yet supported |
 | ❌ | x86 apps | Only arm64 apps are supported |
 
-**Roadmap**: scheduled wake; external displays, stylus charging.
+**Roadmap**: scheduled wake; external displays.
 
 ## Install
 
@@ -75,7 +76,7 @@ Demos and development updates are published on Xiaohongshu (RED) as [yzddmr6](ht
 If you work with an AI coding assistant, paste the prompt below (full Chinese contract in [AI agent install and upgrade guide](docs/AGENT-INSTALL.md)):
 
 ```text
-请先完整阅读 https://raw.githubusercontent.com/yzddmr6/onepluspad-2pro-macos/v0.10.2/docs/AGENT-INSTALL.md，逐项向我确认机型容量（256/512 GB、12/16 GB）、安装还是无损升级、目标系统布局与自定义分区大小，确认后再帮我在当前主机构建并刷入一加平板 2 Pro 原生 macOS。
+请先完整阅读 https://raw.githubusercontent.com/yzddmr6/onepluspad-2pro-macos/v0.10.3/docs/AGENT-INSTALL.md，逐项向我确认机型容量（256/512 GB、12/16 GB）、安装还是无损升级、目标系统布局与自定义分区大小，确认后再帮我在当前主机构建并刷入一加平板 2 Pro 原生 macOS。
 ```
 
 **Requirements**
