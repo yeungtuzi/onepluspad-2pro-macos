@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: BSD-2-Clause-Patent
 # The host tests: tools/pr-check runs, at each commit of a pull request, every test whose paths (repository-relative
 # prefixes) the commit changes. "run" is a shell command run from the repository root with bash -e -o pipefail;
-# $OUT is a fresh empty directory. A test with "needs" runs only when those environment variables are set:
-#   BUILD  a tools/build output directory: driver-inputs/native and the *-upstream and gpu-source checkouts the
-#          drivers build from, at the commits pinned in pins/ (the tests read the commit from the pin).
-#   MESA_SOURCE  a Mesa git object store containing the commit pinned in pins/kernel-build.lock.toml.
-# The metal2vulkan device tests take BUILD's metal/metal2vulkan checkout and metal/rustup toolchain, the build
-# container's llvm-as (pins/kernel-build.lock.toml) and the host's lavapipe.
+# $OUT is a fresh empty directory. "needs" names environment variables the test reads, each one of the inputs
+# INPUTS in tools/pr-check describes: it fetches one pinned in pins/ into a git object store it keeps under
+# ~/.cache/onepluspad-2pro-macos, at the commit the tested commit pins; one built from Apple's files is set by a host
+# that has it, and elsewhere the test is skipped with a NOTE.
 # C and C++ tests build with -Wall -Wextra -Werror and AddressSanitizer/UndefinedBehaviorSanitizer unless noted.
+# Host tools beyond a C/C++ and Python toolchain (Ubuntu packages): mtools libssl-dev libfdt-dev gcc-aarch64-linux-gnu
+# llvm mesa-vulkan-drivers, Mesa's build tools (meson ninja-build bison flex python3-mako python3-yaml
+# python3-packaging zlib1g-dev pkgconf) and rustup with a stable default.
 
 [[test]]
 name = "read-only-syscfg"
@@ -74,15 +75,15 @@ run = "c++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sa
 
 [[test]]
 name = "touch-stylus"
-paths = ["drivers/board/erhai/touch/"]
-run = "c++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all drivers/board/erhai/touch/tests/stylus.cpp -o $OUT/t && $OUT/t"
+paths = ["drivers/board/erhai/touch/", "drivers/common/include/TouchRotation.h"]
+run = "c++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Idrivers/common/include drivers/board/erhai/touch/tests/stylus.cpp -o $OUT/t && $OUT/t"
 
 [[test]]
 name = "touch-native"
-paths = ["drivers/board/erhai/touch/", "boards/erhai/board.toml"]
+paths = ["drivers/board/erhai/touch/", "drivers/common/include/TouchRotation.h", "boards/erhai/board.toml"]
 run = '''
 python3 drivers/board/erhai/touch/board-header.py boards/erhai/board.toml "$OUT/TouchBoard.h"
-c++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Idrivers/board/erhai/touch -I"$OUT" drivers/board/erhai/touch/tests/native-touch.cpp -o "$OUT/t"
+c++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Idrivers/board/erhai/touch -Idrivers/common/include -I"$OUT" drivers/board/erhai/touch/tests/native-touch.cpp -o "$OUT/t"
 "$OUT/t"
 '''
 
@@ -108,6 +109,11 @@ c++ -std=c++20 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-
 name = "touch-wake"
 paths = ["drivers/board/erhai/touch/"]
 run = "c++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Idrivers/board/erhai/touch drivers/board/erhai/touch/tests/wake.cpp -o $OUT/t && $OUT/t"
+
+[[test]]
+name = "touch-spi-timing"
+paths = ["drivers/board/erhai/touch/"]
+run = "c++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Idrivers/board/erhai/touch drivers/board/erhai/touch/tests/spi-timing.cpp -o $OUT/t && $OUT/t"
 
 [[test]]
 name = "erhai-backlight"
@@ -790,8 +796,8 @@ run = "c++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fn
 
 [[test]]
 name = "usb-smmu-stream"
-paths = ["drivers/soc/usb/Sm8750Dwc3/"]
-run = "c++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Idrivers/soc/usb/Sm8750Dwc3 drivers/soc/usb/Sm8750Dwc3/tests/smmu_stream_host.cpp -o $OUT/t && $OUT/t"
+paths = ["drivers/soc/usb/Sm8750Dwc3/", "drivers/common/include/Sm8750SmmuStream.h"]
+run = "c++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Idrivers/soc/usb/Sm8750Dwc3 -Idrivers/common/include drivers/soc/usb/Sm8750Dwc3/tests/smmu_stream_host.cpp -o $OUT/t && $OUT/t"
 
 [[test]]
 name = "usb-handoff"
@@ -935,8 +941,8 @@ python3 userland/usb-shell/test_relay.py --sanitize userland/usb-shell/sm8750-us
 '''
 
 [[test]]
-name = "image-macos-host"
-paths = ["tests/image/test_macos_host.py", "image/", "tools/build-support/darling_macos.py", "tools/build-support/deb_extract.py", "tools/build-support/darwin-ld", "tools/apple_aea.py"]
+name = "image-host-boundaries"
+paths = ["tests/image/test_macos_host.py", "image/seed_settings.py", "tools/build-support/deb_extract.py", "tools/build"]
 run = "python3 tests/image/test_macos_host.py"
 
 [[test]]
@@ -981,7 +987,7 @@ run = "python3 tests/boot/test_boot_compose.py"
 
 [[test]]
 name = "memory-map"
-paths = ["tests/boot/test_memory_map.py", "firmware/erhai/uefi-erhai.patch", "tools/erhai-memory.py", "boards/erhai/board.toml", "boards/erhai/erhai.dts", "tests/linux_uefi/fixtures/android-live-sanitized.dtb"]
+paths = ["tests/boot/test_memory_map.py", "tests/boot/memory_oracle.py", "firmware/erhai/uefi-erhai.patch", "tools/erhai-memory.py", "boards/erhai/board.toml", "boards/erhai/erhai.dts", "tests/linux_uefi/fixtures/android-live-sanitized.dtb"]
 run = "python3 tests/boot/test_memory_map.py"
 
 [[test]]
@@ -998,6 +1004,12 @@ run = "python3 tests/tools/test_pr_check.py"
 name = "xnu-tree"
 paths = ["tests/tools/test_xnu_tree.py", "tools/xnu-tree"]
 run = "python3 tests/tools/test_xnu_tree.py"
+
+[[test]]
+name = "desktop-collection-pins"
+paths = ["pins/apple.lock.toml", "pins/kernel-build.lock.toml", "drivers/soc/wifi/abi/", "drivers/soc/usb/host/data/usb-xhci/",
+         "tests/build/test_desktop_collection.py"]
+run = "python3 -m unittest tests/build/test_desktop_collection.py"
 
 [[test]]
 name = "build-cache"
@@ -1086,7 +1098,6 @@ run = "cc -std=c11 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-s
 [[test]]
 name = "boot-hook"
 paths = ["boot/stage0/", "tools/boot-hook.py", "boards/erhai/board.toml", "tests/boot/test_boot_hook.py"]
-needs = ["BUILD"]
 run = "python3 tests/boot/test_boot_hook.py"
 
 [[test]]
@@ -2000,14 +2011,15 @@ cc -std=c11 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize
 
 [[test]]
 name = "turnip-cs-reset"
-paths = ["userland/turnip/patches/", "tests/turnip/test_cs_reset.cpp"]
+paths = ["userland/turnip/patches/", "tests/turnip/test_cs_reset.cpp", "pins/kernel-build.lock.toml"]
 needs = ["MESA_SOURCE"]
 run = '''
+mesa=$(python3 -c 'import tomllib; print(tomllib.load(open("pins/kernel-build.lock.toml", "rb"))["mesa"]["commit"])')
 cs=src/freedreno/vulkan/tu_cs
 git init -q "$OUT"
 mkdir -p "$OUT/$(dirname "$cs")"
 for file in "$cs.cc" "$cs.h"; do
-  git -C "$MESA_SOURCE" show "6faf5977d56fb4d7b859a6047590e30b2573f811:$file" > "$OUT/$file"
+  git -C "$MESA_SOURCE" show "$mesa:$file" > "$OUT/$file"
 done
 for patch in userland/turnip/patches/00*.patch; do
   git -C "$OUT" apply --include="$cs.cc" --include="$cs.h" "$PWD/$patch"
@@ -2021,11 +2033,12 @@ c++ -std=c++17 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanit
 
 [[test]]
 name = "turnip-autotune-mode"
-paths = ["userland/turnip/patches/", "tests/turnip/test_autotune_mode.py"]
+paths = ["userland/turnip/patches/", "tests/turnip/test_autotune_mode.py", "pins/kernel-build.lock.toml"]
 needs = ["MESA_SOURCE"]
 run = '''
+mesa=$(python3 -c 'import tomllib; print(tomllib.load(open("pins/kernel-build.lock.toml", "rb"))["mesa"]["commit"])')
 mkdir "$OUT/mesa"
-git -C "$MESA_SOURCE" archive 6faf5977d56fb4d7b859a6047590e30b2573f811 | tar -x -C "$OUT/mesa"
+git -C "$MESA_SOURCE" archive "$mesa" | tar -x -C "$OUT/mesa"
 for p in userland/turnip/patches/00*.patch; do
   patch --batch --forward -s -p1 -d "$OUT/mesa" -i "$PWD/$p" || exit 1
 done
@@ -2034,11 +2047,12 @@ PYTHONDONTWRITEBYTECODE=1 python3 tests/turnip/test_autotune_mode.py "$OUT/mesa/
 
 [[test]]
 name = "turnip-disk-cache-process-dir"
-paths = ["userland/turnip/patches/", "tests/turnip/disk_cache_process_dir.py", "tests/turnip/test_disk_cache_process_dir.c"]
+paths = ["userland/turnip/patches/", "tests/turnip/disk_cache_process_dir.py", "tests/turnip/test_disk_cache_process_dir.c", "pins/kernel-build.lock.toml"]
 needs = ["MESA_SOURCE"]
 run = '''
+mesa=$(python3 -c 'import tomllib; print(tomllib.load(open("pins/kernel-build.lock.toml", "rb"))["mesa"]["commit"])')
 mkdir "$OUT/mesa"
-git -C "$MESA_SOURCE" archive 6faf5977d56fb4d7b859a6047590e30b2573f811 | tar -x -C "$OUT/mesa"
+git -C "$MESA_SOURCE" archive "$mesa" | tar -x -C "$OUT/mesa"
 for p in userland/turnip/patches/00*.patch; do
   patch --batch --forward -s -p1 -d "$OUT/mesa" -i "$PWD/$p" || exit 1
 done
@@ -2050,12 +2064,13 @@ cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-rec
 
 [[test]]
 name = "turnip-tile-cull-render-area"
-paths = ["userland/turnip/patches/", "tests/turnip/test_tile_cull_render_area.cpp"]
+paths = ["userland/turnip/patches/", "tests/turnip/test_tile_cull_render_area.cpp", "pins/kernel-build.lock.toml"]
 needs = ["MESA_SOURCE"]
 run = '''
+mesa=$(python3 -c 'import tomllib; print(tomllib.load(open("pins/kernel-build.lock.toml", "rb"))["mesa"]["commit"])')
 export LC_ALL=C
 mkdir "$OUT/mesa"
-git -C "$MESA_SOURCE" archive 6faf5977d56fb4d7b859a6047590e30b2573f811 | tar -x -C "$OUT/mesa"
+git -C "$MESA_SOURCE" archive "$mesa" | tar -x -C "$OUT/mesa"
 for p in userland/turnip/patches/00*.patch; do
   patch --batch --forward --fuzz=0 -p1 -d "$OUT/mesa" -i "$PWD/$p" > "$OUT/patch.log" ||
     { cat "$OUT/patch.log"; exit 1; }
@@ -2092,6 +2107,7 @@ template <chip CHIP>
 static void replay_tiles(tu_cmd_buffer *cmd, const tu_vsc_config *vsc)
 {
    const bool has_fdm = false;
+   const tu_image_view *fdm = nullptr;
    tu_tile_config *tiles = nullptr;
    const VkOffset2D *fdm_offsets = nullptr;
    const auto rp_ctx = nullptr;
@@ -2383,22 +2399,23 @@ paths = [
   "userland/metal/patches/series",
   "pins/metal2vulkan.lock.toml",
 ]
-needs = ["BUILD"]
+needs = ["METAL2VULKAN_SOURCE"]
 run = '''
 pin() { python3 -c 'import sys, tomllib; d = tomllib.load(open(sys.argv[1], "rb")); print(d[sys.argv[2]][sys.argv[3]])' "$@"; }
-SRC="$OUT/metal2vulkan"
-git clone -q --no-checkout "$BUILD/metal/metal2vulkan" "$SRC"
-git -C "$SRC" checkout -q "$(pin pins/metal2vulkan.lock.toml source commit)"
-for p in $(grep -v '^#' userland/metal/patches/series); do git -C "$SRC" apply "$PWD/userland/metal/patches/$p"; done
-TOOLS="$BUILD/metal/rustup/toolchains/$(pin pins/metal2vulkan.lock.toml rust toolchain)-x86_64-unknown-linux-gnu/bin"
-mkdir "$OUT/bin"
-printf '#!/bin/sh\nexec docker run --rm -i --network none --platform linux/amd64 %s llvm-as "$@"\n' \
-  "$(pin pins/kernel-build.lock.toml container image)" > "$OUT/bin/llvm-as"
-chmod +x "$OUT/bin/llvm-as"
-cd "$SRC"
-PATH="$OUT/bin:$TOOLS:$PATH" RUSTC="$TOOLS/rustc" RUSTC_WRAPPER= RUSTFLAGS="--cfg m2v_cpu_icd" \
-  CARGO_TARGET_DIR="$OUT/target" VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
-  "$TOOLS/cargo" test -q -p metal2vulkan-runtime --lib -- tests::unheld_colors
+toolchain=$(pin pins/metal2vulkan.lock.toml rust toolchain)
+rustup -q toolchain install --profile minimal "$toolchain"
+# metal2vulkan assembles its fixtures with llvm-as of LLVM 21 or newer; the toolchain's own matches its rustc.
+rustup -q component add llvm-tools --toolchain "$toolchain"
+PATH="$(rustup run "$toolchain" rustc --print target-libdir)/../bin:$PATH"
+git init -q "$OUT/metal2vulkan"
+git -C "$METAL2VULKAN_SOURCE" archive "$(pin pins/metal2vulkan.lock.toml source commit)" | tar -x -C "$OUT/metal2vulkan"
+for p in $(grep -v '^#' userland/metal/patches/series); do git -C "$OUT/metal2vulkan" apply "$PWD/userland/metal/patches/$p"; done
+cd "$OUT/metal2vulkan"
+RUSTC_WRAPPER= RUSTFLAGS="--cfg m2v_cpu_icd" CARGO_TARGET_DIR="$OUT/target" \
+  VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
+  cargo "+$toolchain" test -q -p metal2vulkan-runtime --lib -- tests::unheld_colors | tee "$OUT/log"
+# A filter that matches no test passes.
+grep -q '^test result: ok\. [1-9]' "$OUT/log" || exit 1
 '''
 
 [[test]]
@@ -2415,3 +2432,72 @@ paths = [
 run = '''
 PYTHONDONTWRITEBYTECODE=1 python3 tests/metal/oom_relief_retry.py "$OUT"
 '''
+
+[[test]]
+name = "torch-args"
+paths = ["userland/torch/"]
+run = "cc -std=c11 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Iuserland/torch userland/torch/tests/args_host.c -o $OUT/t && $OUT/t"
+
+[[test]]
+name = "wifi-controls-desktop-gate"
+paths = ["userland/wifi-services/sm8750-wifi-controls/"]
+run = "cc -std=c11 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Iuserland/wifi-services/sm8750-wifi-controls userland/wifi-services/sm8750-wifi-controls/tests/desktop_gate_host.c -o $OUT/t && $OUT/t"
+
+[[test]]
+name = "usb-hid-input"
+paths = ["drivers/soc/usb/Sm8750Dwc3/", "drivers/common/hid/", "drivers/board/erhai/keyboard/HidReports.h"]
+run = "c++ -std=c++20 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Idrivers/soc/usb/Sm8750Dwc3 -Idrivers/common/hid -Idrivers/board/erhai/keyboard drivers/soc/usb/Sm8750Dwc3/tests/hid_input_host.cpp -o $OUT/t && $OUT/t"
+
+[[test]]
+name = "usb-host-common-irq"
+paths = ["drivers/common/irq/", "drivers/soc/usb/host/common/tests/"]
+run = "c++ -std=c++20 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Idrivers/common/irq drivers/soc/usb/host/common/tests/irq_host.cpp -o $OUT/t && $OUT/t"
+
+[[test]]
+name = "sensors-rotate-host"
+paths = ["drivers/soc/sensors/Sm8750Rotate/", "drivers/soc/sensors/Sm8750Sensors/", "drivers/common/include/TouchRotation.h", "boards/erhai/board.toml"]
+run = "python3 drivers/soc/sensors/Sm8750Rotate/tests/run-host-tests.py --only c"
+
+[[test]]
+name = "sensors-core-host"
+paths = ["drivers/soc/sensors/Sm8750Sensors/", "drivers/soc/power/Sm8750Power/QcomQrtr.c", "drivers/soc/power/Sm8750Power/QcomQrtr.h", "boards/erhai/board.toml"]
+run = "python3 drivers/soc/sensors/Sm8750Sensors/tests/run-host-tests.py --only wire --only fixed --only orient"
+
+[[test]]
+name = "macho-weak-self-binds"
+paths = ["tools/build-support/macho-weak-self-binds.py", "tests/tools/test_macho_weak_self_binds.py"]
+run = "python3 -m unittest tests/tools/test_macho_weak_self_binds.py"
+
+[[test]]
+name = "dynamic-memory"
+paths = [
+  "boot/darwin/ErhaiMemoryFdt.h",
+  "boot/darwin/ErhaiMemoryFdt.c",
+  "boot/darwin/DarwinBundle.h",
+  "boot/darwin/DarwinBundle.c",
+  "tools/erhai-memory.py",
+  "firmware/erhai/uefi-erhai.patch",
+  "boards/erhai/erhai.dts",
+  "tests/boot/test_dynamic_memory.c",
+  "tests/boot/test_dynamic_memory.py",
+  "tests/boot/memory_oracle.py",
+  "tests/linux_uefi/fixtures/android-live-sanitized.dtb",
+]
+run = "python3 -m unittest tests/boot/test_dynamic_memory.py"
+
+[[test]]
+name = "prebuilt-release"
+paths = [
+  "tools/build-support/prebuilt.py",
+  "tools/build-support/preflight.py",
+  "tools/build-support/volumes.py",
+  "tools/build-support/utilities.py",
+  "tools/build-support/desktop.py",
+  "tools/build",
+  "image/apfs_vm.py",
+  "image/trust_gate.py",
+  "tests/build/test_prebuilt.py",
+]
+run = "python3 -m unittest tests/build/test_prebuilt.py"
+
+

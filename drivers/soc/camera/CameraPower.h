@@ -3,12 +3,15 @@
 // Clock, bus and power sequencing; SmartSens owns sensor rails and reset.
 #pragma once
 #include <stdint.h>
-#include "BitI2c.h"
+#include "Sm8750BitI2c.h"
 #include "CameraHw.h"
 #include "CameraSurvey.h"
 #include "CciMaster.h"
 
 namespace sm8750camera {
+using sm8750i2c::BitI2c;
+using sm8750i2c::I2c;
+using sm8750i2c::LineIo;
 
 struct VrmCmd {
   uint32_t reg, value;

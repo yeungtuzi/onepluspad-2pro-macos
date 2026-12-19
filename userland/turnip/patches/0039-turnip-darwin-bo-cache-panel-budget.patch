@@ -1,12 +1,14 @@
 SPDX-License-Identifier: MIT
-Against Mesa 6faf5977d56fb4d7b859a6047590e30b2573f811 with the patches before it in this series.
+Against Mesa 5595ee94083734fd7d065b17fe5495110f9cbfe1 with the patches before it in this series.
 
 The render server's BO cache budget in full-screen surfaces of the board's panel (TU_DARWIN_SURFACE_BYTES from the build) instead
 of fixed MiB, every other client's 16 + 8 MiB, keyed on the role NativeAdrenoAbiDeviceInfo::flags reports rather than on va_size.
 
+diff --git a/src/freedreno/vulkan/tu_knl_darwin.cc b/src/freedreno/vulkan/tu_knl_darwin.cc
+index 1bb4cb6..3317ac9 100644
 --- a/src/freedreno/vulkan/tu_knl_darwin.cc
 +++ b/src/freedreno/vulkan/tu_knl_darwin.cc
-@@ -799,18 +799,24 @@
+@@ -799,18 +799,24 @@ darwin_size_class(uint64_t size)
   * 64 MiB blocks it frees took most of the shared budget, so the small BOs of command streams and descriptors went almost as soon
   * as they were cached: 35 % of 20480 allocations reused, 11090 evictions, the misses' new BOs stalling Settings' opening, the app
   * switcher and Spotlight 100-270 ms each. */

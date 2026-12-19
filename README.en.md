@@ -7,7 +7,7 @@
 
 The OnePlus Pad 2 Pro runs macOS directly, with touch, a pressure-sensitive stylus and the magnetic keyboard; the CPU performance of its Snapdragon 8 Elite sits between Apple M2 and M3.
 
-[![release](https://img.shields.io/badge/release-v0.10.3_preview-orange)](CHANGELOG.en.md) ![macOS](https://img.shields.io/badge/macOS-27.3-lightgrey) [![license](https://img.shields.io/badge/license-BSD--2--Clause--Patent-blue)](LICENSES/)
+[![release](https://img.shields.io/github/v/release/yzddmr6/onepluspad-2pro-macos?include_prereleases&label=release&color=orange)](https://github.com/yzddmr6/onepluspad-2pro-macos/releases) ![macOS](https://img.shields.io/badge/macOS-27.3-lightgrey) [![license](https://img.shields.io/badge/license-BSD--2--Clause--Patent-blue)](LICENSES/)
 
 [Highlights](#highlights) · [Status](#status) · [Install](#install) · [FAQ](#faq) · [How it works](#how-it-works) · [Sponsor](#sponsor) · [中文](README.md)
 
@@ -24,6 +24,7 @@ Currently supports 256 GB and 512 GB OnePlus Pad 2 Pro (OPD2413) models with 12 
 - **Touch-enabled macOS**: a 13.2-inch 3.4K touchscreen at 120 Hz. Touchscreen Macs are currently found only in Apple's high-end MacBook Pro.
 - **Exceptional value**: a macOS device with touch and stylus support for the price of a tablet.
 - **Mobile productivity**: the active stylus supports pressure and tilt; the magnetic keyboard cover has an integrated trackpad that works as a native trackpad, with three- and four-finger gestures, suited to development, writing and everyday office work.
+- **Complete macOS**: sign in to an Apple Account and use the App Store, iCloud Drive, Calendar, Find My and push notifications; runs arm64 apps, including ad-hoc signed ones.
 - **Three operating systems**: Android, Ubuntu and macOS can be installed on the same device and switched from the unified boot menu or via `boot-switch`.
 - **Fully open source**: kernel patches, drivers and toolchain are all open source; every external dependency is pinned by version and checksum, and the whole system builds locally from source.
 
@@ -39,18 +40,19 @@ Demos and development updates are published on Xiaohongshu (RED) as [yzddmr6](ht
 
 | Status | Feature | Notes |
 | :---: | --- | --- |
-| ✅ | System | macOS 27.3 developer beta, boots straight to the desktop; runs arm64 apps, including ad-hoc signed ones |
+| ✅ | System | macOS 27.3 (26C62), boots straight to the desktop; runs arm64 apps, including ad-hoc signed ones |
 | ✅ | Performance | All eight CPU cores enabled; about 14.8 GiB usable on the 16 GB model |
 | ✅ | Storage | Installed on the internal storage; data persists across restarts |
-| ✅ | Display and graphics | Adreno 830 hardware acceleration, 120 Hz refresh rate, hardware cursor and [five HiDPI scales](docs/hidpi.en.md) |
+| ✅ | Display and graphics | Adreno 830 hardware acceleration, 120 Hz refresh rate, hardware cursor and five HiDPI scales |
 | ✅ | Brightness and rotation | Brightness control, native auto-brightness and auto-rotation in all four orientations, with touch following; Lock Rotation in the status menu |
 | ✅ | Touchscreen | Native multi-touch: direct finger operation, scrolling with momentum, pinch zoom and multi-finger gestures; shows the on-screen keyboard automatically when the keyboard cover is detached with no external keyboard connected, hides it when reattached, and works on the lock screen and at the login window |
 | ✅ | Stylus | Writing with pressure and tilt; charges the stylus while it is attached to the tablet |
 | ✅ | Keyboard cover | Keyboard with Mac key positions (Command on both sides of the space bar, Option outside it, the magnifier key as fn), media keys, Caps Lock indicator and trackpad |
 | ✅ | Trackpad | The keyboard cover's trackpad works as a native trackpad: tap, drag, secondary click, scrolling with momentum, zoom; three or four fingers switch desktops and open Mission Control; adjustable in the Trackpad pane of System Settings |
-| ✅ | Wi‑Fi | Connects to 5 GHz open, WPA2 and WPA3 networks from the system Wi‑Fi menu |
+| ✅ | Wi‑Fi | Connects to 5 GHz open, WPA2, WPA3 and enterprise (802.1X) networks from the system Wi‑Fi menu |
 | ✅ | Audio | Playback on six speakers; recording on the two built-in microphones, 48 kHz stereo |
 | ✅ | Battery and charging | Battery level, with low-battery warnings and automatic sleep before the battery runs out; the stock 67 W SUPERVOOC charger and USB PD chargers with PPS charge directly through the two charge pumps, other USB PD and QC chargers at 9 V; charging stops when full, with the charge voltage and current following the cell temperature. A computer's USB port supplies too little power, so the battery still drains |
+| ✅ | Low Power Mode | When turned on in System Settings, both CPU clusters run at up to about 2.4 GHz (the prime cluster about 2.25 GHz) and the GPU at up to 342 MHz |
 | 🟡 | Sleep and wake | Deep sleep, with the chip's core power domain off; the display and its link are powered off in sleep; Wi‑Fi reconnects after wake; closing the cover turns the screen off. Only the power key wakes the tablet from sleep; wakes scheduled by the system do not fire yet |
 | ✅ | Thermal protection | Reads hardware temperatures and throttles automatically when overheating |
 | 🟡 | Camera | The front camera is a system camera that FaceTime, Photo Booth, browsers and other apps can use; the rear camera takes photos only through the ErhaiCamera app; fixed focus |
@@ -76,25 +78,24 @@ Demos and development updates are published on Xiaohongshu (RED) as [yzddmr6](ht
 If you work with an AI coding assistant, paste the prompt below (full Chinese contract in [AI agent install and upgrade guide](docs/AGENT-INSTALL.md)):
 
 ```text
-请先完整阅读 https://raw.githubusercontent.com/yzddmr6/onepluspad-2pro-macos/v0.10.3/docs/AGENT-INSTALL.md，逐项向我确认机型容量（256/512 GB、12/16 GB）、安装还是无损升级、目标系统布局与自定义分区大小，确认后再帮我在当前主机构建并刷入一加平板 2 Pro 原生 macOS。
+请先完整阅读 https://raw.githubusercontent.com/yzddmr6/onepluspad-2pro-macos/main/docs/AGENT-INSTALL.md，逐项向我确认机型容量（256/512 GB、12/16 GB）、安装还是无损升级、目标系统布局与自定义分区大小，确认后再帮我在当前主机构建并刷入一加平板 2 Pro 原生 macOS。
 ```
 
 **Requirements**
 
 - A OnePlus Pad 2 Pro (OPD2413), 256 GB or 512 GB (12 GB or 16 GB of RAM), with an unlocked bootloader
-- An x86_64 Linux host (an Apple Silicon Mac cannot build the system disk yet) with Docker configured for at least 8 CPUs and 75 GiB of free working space; full requirements in [Build](docs/BUILD.en.md)
-- An Apple Account (a free one suffices) to download the Xcode SDKs and the Kernel Debug Kit (KDK) from Apple's developer site; where to place them is described in [Build](docs/BUILD.en.md)
+- An x86_64 Linux host (with KVM, Python 3.12 or later) and 35 GiB of free working space; the first build downloads about 13 GiB of system files from Apple. With the Release's prebuilt archives, no Docker, Xcode or Apple Account is needed; full requirements in [Preparation](docs/INSTALL.en.md#preparation)
 - A USB-C data cable
 - The source of this repository's [latest release](https://github.com/yzddmr6/onepluspad-2pro-macos/releases/latest) (`git clone --branch <release tag>`); the `dev` branch is work in progress, not for installing
 
-> Installing **erases all data on the tablet** (Android, Linux and macOS). Back it up first.
+> Installing **erases all data on the tablet** (Android, Linux and macOS). Back it up first. Upgrading to 0.13.0 from 0.12.x or earlier needs [reinstalling macOS only](docs/INSTALL.en.md#reinstalling-macos-only) or a fresh installation; see [Upgrading to 0.13.0](docs/INSTALL.en.md#upgrading-to-0130-from-012x-or-earlier).
 
 Put the tablet in fastboot mode and connect it to the host with the cable. `DEVICE_SERIAL` is the serial number shown by `fastboot devices`.
 
-1. **Build the bundle**: `--layout` accepts `macos` (macOS only), `android-macos`, `linux-macos` or `android-linux-macos`.
+1. **Build the bundle**: `--layout` accepts `macos` (macOS only), `android-macos`, `linux-macos` or `android-linux-macos`; the 256 GB model needs `--disk-gib 256`.
 
    ```sh
-   tools/build bundle --inputs /path/to/inputs --output /path/to/build --layout macos --serial DEVICE_SERIAL
+   tools/build bundle --prebuilt auto --inputs /path/to/inputs --output /path/to/build --layout macos
    ```
 
 2. **Install**: without `--erase-android` the installer only previews its actions and writes nothing; once they look right, add the flag to execute. Before writing, the installer backs up the partition table and boot partitions to the host.
@@ -112,16 +113,35 @@ Multi-boot installation, upgrades and restoring Android are covered in [Install,
 
 - [Which devices are supported](docs/FAQ.en.md#which-devices-are-supported) (OPD2413 256 GB / 512 GB with 12 GB or 16 GB RAM; supports custom Android / Linux partition sizes)
 - [Will it erase my data, and can I go back to Android](docs/FAQ.en.md#will-it-erase-my-data-and-can-i-go-back-to-android) (erases all user data; host backups restore stock Android via `tools/install restore-android`)
-- [Why do I have to build it myself instead of downloading it](docs/FAQ.en.md#why-do-i-have-to-build-it-myself-instead-of-downloading-it) (contains Apple files and GPL/APSL-linked code, so build outputs cannot be distributed)
+- [Why do I have to build it myself instead of downloading it](docs/FAQ.en.md#why-do-i-have-to-build-it-myself-instead-of-downloading-it) (contains Apple files and GPL/APSL-linked code, so the install bundle cannot be distributed; the Release provides prebuilt archives without Apple files)
 - [Can I use the App Store and iCloud](docs/FAQ.en.md#can-i-use-the-app-store-and-icloud) (App Store and core iCloud services work; Advanced Data Protection requiring Apple's security chip is unsupported)
-- [How to upgrade](docs/INSTALL.en.md#upgrade) (build a new bundle and run `tools/install update` while keeping user files and settings; `boot_a` is losslessly re-hooked automatically when Stage 0 or board UEFI changes)
+- [How to upgrade](docs/INSTALL.en.md#upgrade) (build a new bundle and run `tools/install update` while keeping user files and settings; `boot_a` is losslessly re-hooked automatically when Stage 0 or board UEFI changes; a new macOS version needs reinstalling macOS only)
 - [How do I rescue a broken installation](docs/FAQ.en.md#how-do-i-rescue-a-broken-installation) (stock bootloader stays intact for fastboot, with automatic fallback and resume support)
 
 More answers are in the [FAQ](docs/FAQ.en.md). To report a problem, open an [issue](../../issues); to contribute, read [CONTRIBUTING](CONTRIBUTING.en.md); for security issues, see [SECURITY](SECURITY.en.md).
 
 ## How it works
 
-On the host, `tools/build` locally assembles Apple's macOS system files with open-source XNU patches, native drivers and the project image, and `tools/install` writes the dedicated macOS partitions over USB. The stock boot chain (XBL → ABL, with Gunyah at EL2) stays untouched; Stage 0 in `boot_a` launches board UEFI and the `UniXNU.efi` menu, which hands off via DarwinBoot to EL1 XNU and native drivers on macOS while coexisting with Android and Ubuntu.
+```text
+Computer (x86_64 Linux)
+│  Inputs: members of Apple's macOS 27.3 (26C62) restore image from Apple's servers;
+│          plus the Release's prebuilt archives in prebuilt mode, or SDKs, KDK and this repository's source
+│
+├─▶ tools/build    assembles the bundle locally (for your own use; not distributable)
+└─▶ tools/install  writes it to the tablet over USB
+                       │
+                       ▼
+OnePlus Pad 2 Pro
+│  Stock bootloaders XBL → ABL (unlocked, unmodified); the stock Gunyah hypervisor stays at EL2
+│
+└─▶ boot_a: Stage 0
+     ├─▶ stock Android kernel (layouts with Android: charging, recovery, or Android chosen)
+     └─▶ board UEFI → UniXNU boot menu on macos_esp
+          ├─▶ Ubuntu: Ext4Dxe reads /boot/erhai from linux_rootfs
+          └─▶ macOS: DarwinLoader reads EFI/DARWIN/BOOT.BIN, computes the memory map, hands over the Apple device tree
+               └─▶ XNU (EL1, 4 KiB pages) + the kept Apple kernel extensions + this project's drivers
+                    └─▶ macOS desktop (system disk on the macos partition)
+```
 
 The drivers follow this device's mainline Linux port, [linux-sm8750](https://github.com/yzddmr6/linux-sm8750); the full boot flow, repository layout and subsystem references are in [Architecture](docs/ARCHITECTURE.en.md).
 
@@ -149,7 +169,7 @@ This project uses code or designs from UniXNU, Leo Zhang's UniXNU-xiaomipad8pro,
 
 ## License
 
-Original code is BSD-2-Clause-Patent, XNU patches APSL-2.0, code taken from Linux GPL-2.0-only, Mesa/Turnip patches MIT, project images CC-BY-4.0. The SPDX identifier in each file is authoritative; full texts are in [LICENSES/](LICENSES/), and third-party sources and the bundled stock firmware are described in [NOTICE](NOTICE). This repository publishes source only; build output must not be distributed, see the [FAQ](docs/FAQ.en.md) for why.
+Original code is BSD-2-Clause-Patent, XNU patches APSL-2.0, code taken from Linux GPL-2.0-only, Mesa/Turnip patches MIT, project images CC-BY-4.0. The SPDX identifier in each file is authoritative; full texts are in [LICENSES/](LICENSES/), and third-party sources and the bundled stock firmware are described in [NOTICE](NOTICE). This repository publishes source and prebuilt archives without Apple files; install bundles containing Apple files must not be distributed, see the [FAQ](docs/FAQ.en.md) for why.
 
 ## Disclaimer
 

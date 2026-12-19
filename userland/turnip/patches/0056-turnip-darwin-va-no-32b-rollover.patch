@@ -9,7 +9,7 @@ BO for such a request. This is the only constraint the hardware puts on
 where a BO lies, so the kernel's client windows may cross 4 GiB lines.
 
 diff --git a/src/freedreno/vulkan/tu_knl_darwin.cc b/src/freedreno/vulkan/tu_knl_darwin.cc
-index 488abd1..5839e10 100644
+index 4b75a0e..768f274 100644
 --- a/src/freedreno/vulkan/tu_knl_darwin.cc
 +++ b/src/freedreno/vulkan/tu_knl_darwin.cc
 @@ -889,11 +889,29 @@ darwin_va_carve(struct darwin_va *va, struct darwin_va_hole *hole, uint64_t at,

@@ -7,7 +7,7 @@ descriptor BOs from pinning inside freed 12-95 MiB IOSurface / render-target
 holes and shattering WindowServer's 3.50 GiB VA window during 4K playback.
 
 diff --git a/src/freedreno/vulkan/tu_knl_darwin.cc b/src/freedreno/vulkan/tu_knl_darwin.cc
-index 84aa66f..488abd1 100644
+index 2abbe0d..4b75a0e 100644
 --- a/src/freedreno/vulkan/tu_knl_darwin.cc
 +++ b/src/freedreno/vulkan/tu_knl_darwin.cc
 @@ -917,6 +917,30 @@ darwin_va_alloc(struct darwin_va *va, uint64_t size, uint64_t alignment, bool hi

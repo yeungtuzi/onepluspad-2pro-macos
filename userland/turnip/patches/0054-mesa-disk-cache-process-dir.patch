@@ -1,5 +1,5 @@
 SPDX-License-Identifier: MIT
-Against Mesa 6faf5977d56fb4d7b859a6047590e30b2573f811 with the patches before it in this series.
+Against Mesa 5595ee94083734fd7d065b17fe5495110f9cbfe1 with the patches before it in this series.
 
 The shader disk caches' directory, or none, named by the process instead of MESA_SHADER_CACHE_DIR and MESA_SHADER_CACHE_DISABLE:
 the Metal frontend opens Turnip when an app's other threads already run, and a setenv then races them reading the environment.
@@ -7,7 +7,7 @@ disk_cache_set_process_dir takes the place those variables had, behind them when
 as tu_darwin_set_shader_cache_dir.
 
 diff --git a/src/freedreno/vulkan/tu_knl_darwin.cc b/src/freedreno/vulkan/tu_knl_darwin.cc
-index 37fe6d3..84aa66f 100644
+index 31722e2..2abbe0d 100644
 --- a/src/freedreno/vulkan/tu_knl_darwin.cc
 +++ b/src/freedreno/vulkan/tu_knl_darwin.cc
 @@ -46,6 +46,7 @@ struct NativeAdrenoAbiFencePage {
@@ -18,7 +18,7 @@ index 37fe6d3..84aa66f 100644
  #include "util/os_time.h"
  #include "util/u_atomic.h"
  #include "util/rb_tree.h"
-@@ -3473,3 +3474,12 @@ tu_knl_darwin_load(struct tu_instance *instance)
+@@ -3460,3 +3461,12 @@ tu_knl_darwin_load(struct tu_instance *instance)
     darwin_limits_device = device;
     return VK_SUCCESS;
  }

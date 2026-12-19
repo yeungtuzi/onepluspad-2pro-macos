@@ -19,14 +19,14 @@
 #include "CameraRpmh.h"
 #include "CameraSurvey.h"
 #include "Sm8750CameraABI.h"
-#include "SpmiObserver.h"
+#include "Sm8750SpmiObserver.h"
 #include "CameraReset.h"
 #include "CameraLease.h"
 #include <Sm8750SmmuLock.h>
 extern "C" boolean_t pmap_valid_address(uint64_t);
 
 using namespace sm8750camera;
-using sm8750power::Window;
+using sm8750spmi::Window;
 
 extern "C" {
 // Post-mortem breadcrumb (also in the console log): the last stage or step reached, negative when it failed there.
@@ -215,13 +215,13 @@ void ioWr(void *, Window w, uint32_t offset, uint32_t value)
   wr32(windowBase(w) + offset, value);
 }
 void ioDelay(void *, unsigned us) { IODelay(us); }
-const sm8750power::Io gIo = {nullptr, ioRd, ioWr, ioDelay};
-sm8750power::Arbiter gArbiter;
+const sm8750spmi::Io gIo = {nullptr, ioRd, ioWr, ioDelay};
+sm8750spmi::Arbiter gArbiter;
 bool gSpmiTried, gSpmiOk;
 
 bool mapSpmi()
 {
-  using namespace sm8750power;
+  using namespace sm8750spmi;
   if (gSpmiTried) return gSpmiOk;
   gSpmiTried = true;
   if (!mapRegion(gCore, kSpmiCore, kSpmiCoreBytes) || !mapRegion(gCnfg, kSpmiCnfg, kSpmiCnfgBytes) ||
@@ -237,7 +237,7 @@ bool mapSpmi()
 int pmicApid(void *, uint16_t ppid, int *apid, uint32_t *owner)
 {
   if (!mapSpmi()) return -19;
-  const sm8750power::Apid a = sm8750power::spmiFindApid(gIo, gArbiter, ppid);
+  const sm8750spmi::Apid a = sm8750spmi::spmiFindApid(gIo, gArbiter, ppid);
   *apid = a.apid;
   *owner = a.owner;
   return a.apid < 0 ? -19 : 0;
@@ -245,7 +245,7 @@ int pmicApid(void *, uint16_t ppid, int *apid, uint32_t *owner)
 int pmicRead(void *, int apid, uint8_t reg, uint8_t *value, unsigned n)
 {
   if (!mapSpmi()) return -19;
-  return sm8750power::spmiRead(gIo, apid, reg, value, n) == sm8750power::ReadResult::ok ? 0 : -5;
+  return sm8750spmi::spmiRead(gIo, apid, reg, value, n) == sm8750spmi::ReadResult::ok ? 0 : -5;
 }
 
 // ---------------------------------------------------------------------------------------------------------------- cmd-db
@@ -522,7 +522,7 @@ class Ops {
   };
   bool rearReset(bool high) {
     if (!mapSpmi()) return false;
-    auto a = sm8750power::spmiFindApid(gIo, gArbiter, ERHAI_CAMERA_REAR_RESET_PPID);
+    auto a = sm8750spmi::spmiFindApid(gIo, gArbiter, ERHAI_CAMERA_REAR_RESET_PPID);
     if (a.apid < 0 || a.owner != 0) return false;
     Region channel = {};
     if (!mapRegion(channel, 0x0c500000ull + uint64_t(a.apid)*0x1000, 0x20)) return false;

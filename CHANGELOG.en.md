@@ -3,6 +3,35 @@
 
 [中文](CHANGELOG.md)
 
+## 0.13.1
+
+2026-12-19
+
+This is a fix release: a build with a newer Python no longer rejects the prebuilt archives and stops (#396), and seven community improvements are merged. `tools/install update` upgrades from `0.13.0` directly.
+
+- **Prebuilt archive check**: the driver fingerprints depended on the Python version, so a build with any Python other than 3.12.3 rejected the prebuilt archives with `drivers: mismatch in ['input']`. The fingerprints now come from the source text and agree under every Python version, and each release is checked under the newest Python before it is published. Thanks to @lester2pastm for the report.
+- **Keyboard cover over Bluetooth**: detached and used over Bluetooth, the cover keeps the key layout it has when attached (the magnifier key as fn, and the Command, Option and Esc positions). Thanks to @nadelacruz-00.
+- **Touch**: the touch controller's SPI receive and transmit paths are handled separately; reading a frame takes about 823 µs instead of 1040 µs, and the touch thread uses about 40 % less CPU. Thanks to @wuyi-levard.
+- **Wi‑Fi**: 802.11 power save is on by default. Thanks to @snwct.
+- **Clocks**: the fixed boost hold is gone, and background work no longer raises the interactive frequency floor. Thanks to @snwct.
+- **Metal**: infinite varyings become the largest finite value of the same sign before interpolation, as on Apple GPUs. Thanks to @minjeg.
+- **Menu bar**: the popover resizes with its content when details are expanded. Thanks to @skyworldp.
+- **Benchmark tool**: display latency is attributed to the GPU fence that was actually waited on. Thanks to @chinghoi.
+
+## 0.13.0
+
+2026-12-19
+
+This is a major release: the system moves to the macOS 27.3 release build (26C62); releases now carry prebuilt archives, so building your install bundle no longer needs an Apple Developer account, Xcode, a KDK or Docker; one bundle fits both the 12 GB and 16 GB models; and macOS Low Power Mode now lowers the clocks. The system disk changed, so upgrading from `0.12.x` or earlier means reinstalling macOS only or installing from scratch, as `tools/install update` refuses; see [Upgrading to 0.13.0 from 0.12.x or earlier](docs/INSTALL.en.md#upgrading-to-0130-from-012x-or-earlier).
+
+- **macOS 27.3 release (26C62)**: replaces the 27.3 beta (26C5035r). The release build's launch constraints read three more fields, which the kernel now provides; the private structures used by Wi‑Fi, the trackpad, crypto, the keychain, diagnostics and Metal were each checked against the new build and only their addresses moved.
+- **No Apple Developer account or Docker for building**: each release carries four prebuilt archives (boot firmware, user space, kernel, host tools). `tools/build bundle --prebuilt auto` downloads them, fetches only the system files from Apple's public servers, and links the kernel collection and assembles the system disk locally. The toolchain is now ld64 running natively on Linux instead of Darling and the Xcode command line tools; source builds use an ordinary unprivileged Docker container.
+- **Memory map computed at boot**: the boot firmware works out the memory layout from the device tree the bootloader passes in, so building no longer reads anything from the tablet and one bundle fits both the 12 GB and 16 GB models.
+- **Low Power Mode**: when you turn it on in System Settings → Battery or Control Center, both CPU clusters run at up to about 2.4 GHz (the prime cores at about 2.25 GHz) and the GPU at up to 342 MHz; turning it off restores the clocks at once. On the same tablet, an 8-thread benchmark ran with the hottest core at 56 °C instead of 104 °C, at about two thirds of the performance.
+- **Graphics**: Turnip follows upstream Mesa, with better fragment shader occupancy on Adreno 8xx and several shader compiler and rendering fixes; local patches that upstream replaced are gone.
+- **Boot screen**: no green bar at the top of the screen before macOS starts.
+- **Documentation**: the install, build and architecture documents are rewritten. The install guide runs from preparation through building, installing, first boot, upgrading and recovery, and lists the error messages the tools print with what to do about each; the install procedure for AI assistants now has an English version.
+
 ## 0.12.3
 
 2026-12-18

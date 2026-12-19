@@ -51,6 +51,8 @@ from layout import (  # noqa: E402
     validate,
 )
 from sparse import MAGIC, logical_size, zero_image  # noqa: E402
+sys.path.insert(0, str(REPO / 'image'))
+import root_inputs  # noqa: E402
 
 SERIAL = 'FIXTURE'
 GUID = '00000000-0000-0000-0000-000000000001'
@@ -199,12 +201,6 @@ def fdt(banks, granted):
 
 FDT_12 = fdt([(0x80000000, 0x380000000)], [(0x80000000, 0xC0000000), (0x100000000, 0x380000000)])
 FDT_16 = fdt([(0x80000000, 0x480000000)], [(0x80000000, 0xC0000000), (0x100000000, 0x480000000)])
-
-
-def memory_record(blob, directory):
-    path = Path(directory) / 'live.dtb'
-    path.write_bytes(blob)
-    return runpy.run_path(str(main.MEMORY_RULES))['extract'](path)
 
 
 def registry_tar():
@@ -582,7 +578,6 @@ class Acceptance(unittest.TestCase):
         )
         cls.hooked_android_boot = hooked_android_path.read_bytes()
         cls.installer_bytes = sealed_boot(b'installer rdinit=/init erhai.installer=1', BOOT_BYTES)
-        cls.memory_sha256 = main.memory_identity(memory_record(FDT_12, cls_dir))
 
     @classmethod
     def tearDownClass(cls):
@@ -641,7 +636,6 @@ class Acceptance(unittest.TestCase):
             store_bytes=macos_bytes(layout, **sizes),
             root_code_sha256='c' * 64,
             root_inputs_sha256='a' * 64,
-            memory_sha256=self.memory_sha256,
             files=files,
         )
         (bundle / 'install.json').write_text(json.dumps(manifest))
@@ -677,7 +671,7 @@ class Acceptance(unittest.TestCase):
             serial=SERIAL, fastboot='fake-fastboot', bundle=use_bundle,
             installer_image=None, port=None, layout=layout, action=action, work=self.root / (action + '-' + layout),
             erase_android=apply and action != 'update', execute=apply and action == 'update',
-            android_backup=None, backup=None, memory_output=None, next_boot=next_boot,
+            android_backup=None, backup=None, next_boot=next_boot,
         )
         version = dict(version='test-old', disk_bytes=manifest['disk_bytes'], root_code_sha256=manifest['root_code_sha256'],
                        root_inputs_sha256=manifest['root_inputs_sha256'])
@@ -1357,27 +1351,23 @@ class Acceptance(unittest.TestCase):
         for name in main.TRIPLET:
             self.assertEqual((third.work / 'backup/android' / (name + '.img')).read_bytes(), originals[name])
 
-    def test_another_memory_map_stops_before_any_write(self):
-        for action, layout in (('install', 'macos'), ('install', 'linux-macos'), ('update', 'linux-macos')):
-            with self.subTest(action=action, layout=layout):
-                app = self.app(action=action, apply=True, layout=layout, table=stock_table() if layout == 'macos' else None)
-                app.args.work = app.work = self.root / f'memory-{action}-{layout}'
-                app.channel.files['/sys/firmware/fdt'] = FDT_16
-                with self.assertRaisesRegex(ValueError, 'different memory map'):
-                    self.run_app(app)
-                self.assertFalse(self.writes(app))
-                self.assertFalse(app.work.exists())
-                self.assertEqual(app.channel.commands[-1], 'DOWNLOAD /sys/firmware/fdt')
-        del self.manifest['memory_sha256']
-        (self.bundle / 'install.json').write_text(json.dumps(self.manifest))
-        with self.assertRaisesRegex(ValueError, 'does not record the memory map'):
-            self.run_app(self.app(apply=True, bundle=self.bundle))
-        saved = self.root / 'erhai-memory.json'
-        main.save_json(saved, memory_record(FDT_16, self.root))
-        self.assertEqual(main.memory_identity(json.loads(saved.read_text())),
-                         main.memory_identity(memory_record(FDT_16, self.root)))
-        self.assertNotEqual(main.memory_identity(memory_record(FDT_16, self.root)),
-                            main.memory_identity(memory_record(FDT_12, self.root)))
+    def test_memory_map_accepts_12g_and_16g_and_rejects_bad_fdt(self):
+        bundle, _ = self.make_bundle('macos')
+        for label, fdt in (('12g', FDT_12), ('16g', FDT_16)):
+            with self.subTest(ram=label):
+                app = self.app(apply=True, layout='macos', bundle=bundle, table=stock_table())
+                app.args.work = app.work = self.root / f'dynamic-apply-{label}'
+                app.channel.files['/sys/firmware/fdt'] = fdt
+                self.run_app(app)
+                self.assertIn('DOWNLOAD /sys/firmware/fdt', app.channel.commands)
+                self.assertTrue(self.writes(app))
+        app = self.app(apply=True, layout='macos', bundle=bundle, table=stock_table())
+        app.args.work = app.work = self.root / 'dynamic-bad-fdt'
+        app.channel.files['/sys/firmware/fdt'] = b'not-a-valid-dtb'
+        with self.assertRaisesRegex(ValueError, 'cannot build a memory map'):
+            self.run_app(app)
+        self.assertFalse(self.writes(app))
+        self.assertFalse(app.work.exists())
 
     def test_stock_backup_without_hard_links(self):
         app = self.app(apply=True, layout='android-macos', table=stock_table())
@@ -1482,7 +1472,7 @@ class Acceptance(unittest.TestCase):
                         elif mismatch == 'partition size':
                             app.channel.table = installed_table(layout, android_gib=32)
                         else:
-                            app.channel.files['/sys/firmware/fdt'] = FDT_16
+                            app.channel.files['/sys/firmware/fdt'] = b'not-a-valid-dtb'
                         with self.assertRaisesRegex(ValueError, mismatch.split(' and ')[-1]):
                             self.run_app(app)
                         self.assertFalse(self.writes(app))
@@ -1917,7 +1907,7 @@ class Acceptance(unittest.TestCase):
         original = manifest.read_text()
         version = bundle / 'VERSION'
         before = version.read_text()
-        for key in ('version', 'disk_bytes', 'root_code_sha256', 'root_inputs_sha256', 'memory_sha256', 'project_sha256'):
+        for key in ('version', 'disk_bytes', 'root_code_sha256', 'root_inputs_sha256', 'project_sha256'):
             for target in ('manifest', 'version', 'both', 'mismatch', 'invalid'):
                 with self.subTest(key=key, target=target):
                     m, v = json.loads(original), json.loads(before)
@@ -2023,8 +2013,6 @@ class Acceptance(unittest.TestCase):
         uefi_esp.write_bytes(self.uefi_esp_bytes)
         installer_img = pack_dir / 'installer.img'
         installer_img.write_bytes(self.installer_bytes)
-        mem_map = pack_dir / 'erhai-memory.json'
-        main.save_json(mem_map, memory_record(FDT_12, pack_dir))
 
         for layout in ('macos', 'android-linux-macos'):
             out_dir = self.root / f'packed-{layout}'
@@ -2043,14 +2031,15 @@ class Acceptance(unittest.TestCase):
             seed = struct.pack('<8sIIQQ', b'DBRDISK1', 1, 4096, disk.stat().st_size, 0)
             payload = out_dir / 'BOOT.BIN'
             payload.write_bytes(struct.pack('<4I1024s', 0, 0, len(seed), 0, b'') + seed)
+            # What the desktop build records beside disk.img: its code inventory and its input identity.
+            (out_dir / 'root-inventory.json').write_text(json.dumps(dict(root_stat=root_inputs.disk_stat(disk), records=[])))
+            root_inputs.record(out_dir, 'a' * 64)
             subprocess.run([
-                sys.executable, str(REPO / 'tools/installer-pack'),
-                '--native', '--inputs', str(pack_dir), '--output', str(out_dir),
+                sys.executable, str(REPO / 'tools/installer-pack'), '--output', str(out_dir),
                 '--layout', layout, '--version', '0.4.0-test', '--disk', str(disk),
-                '--root-code-sha256', 'c' * 64, '--root-inputs-sha256', 'a' * 64,
                 '--payload', str(payload), '--esp-files', str(esp_dir),
                 '--stage0', str(stage0), '--uefi-esp', str(uefi_esp),
-                '--installer-image', str(installer_img), '--memory-map', str(mem_map),
+                '--installer-image', str(installer_img),
             ], check=True, capture_output=True, text=True)
             manifest = json.loads((out_dir / 'install.json').read_text())
             self.assertEqual(manifest['format'], 2)
@@ -2070,17 +2059,17 @@ class Acceptance(unittest.TestCase):
             self.assertEqual((flags, present), (5, 1))
             version = json.loads((out_dir / 'VERSION').read_text())
             self.assertEqual(version['disk_bytes'], disk.stat().st_size)
-            self.assertEqual((version['root_code_sha256'], version['root_inputs_sha256']), ('c' * 64, 'a' * 64))
+            self.assertEqual((version['root_code_sha256'], version['root_inputs_sha256']),
+                             (hashlib.sha256(b'[]').hexdigest(), 'a' * 64))
             self.assertNotIn('project_sha256', version)
             listing = subprocess.check_output(['mdir', '-b', '-i', str(out_dir / 'esp.fat'), '::/EFI/UniXNU'], text=True)
             self.assertIn('UniXNU.efi', listing)
             self.assertIn('unixnu.toml', listing)
             self.assertEqual('Ext4Dxe.efi' in listing, 'linux' in LAYOUT_SYSTEMS[layout])
             # A disk built for another allocation, or a BOOT.BIN built for another disk, is not packed.
-            command = [sys.executable, str(REPO / 'tools/installer-pack'), '--native', '--inputs', str(pack_dir),
-                       '--layout', layout, '--version', '0.4.0-test', '--root-code-sha256', 'c' * 64,
-                       '--root-inputs-sha256', 'a' * 64, '--esp-files', str(esp_dir), '--stage0', str(stage0),
-                       '--uefi-esp', str(uefi_esp), '--installer-image', str(installer_img), '--memory-map', str(mem_map)]
+            command = [sys.executable, str(REPO / 'tools/installer-pack'),
+                       '--layout', layout, '--version', '0.4.0-test', '--esp-files', str(esp_dir), '--stage0', str(stage0),
+                       '--uefi-esp', str(uefi_esp), '--installer-image', str(installer_img)]
             light = self.root / f'update-{layout}'
             pack = runpy.run_path(str(REPO / 'tools/installer-pack'))
             argv = [*command[1:], '--output', str(light), '--disk', str(disk), '--payload', str(payload)]
@@ -2102,16 +2091,14 @@ class Acceptance(unittest.TestCase):
                 main.cli(['update', '--serial', SERIAL, '--bundle', str(light), '--work', str(app.work)])
             self.assertFalse(self.writes(app))
             self.assertIn('reboot-bootloader', app.channel.commands)
+            # Packing runs on this host: mtools makes the ESP image and nothing else is started.
             for flag in ([], ['--update-only']):
-                docker = [a for a in argv if a != '--native'] + flag
-                docker[docker.index('--output') + 1] = str(self.root / f'docker-{layout}-{len(flag)}')
-                with patch.object(sys, 'argv', docker), patch.object(subprocess, 'run') as run, \
-                        patch.dict(pack['main'].__globals__, root_code=lambda _: 'c' * 64, recorded_inputs=lambda *_: 'a' * 64):
-                    run.return_value.returncode = 0
+                again = [*argv, *flag]
+                again[again.index('--output') + 1] = str(self.root / f'host-{layout}-{len(flag)}')
+                with patch.object(sys, 'argv', again), patch.object(subprocess, 'run', wraps=subprocess.run) as run:
                     pack['main']()
-                native = run.call_args.args[0]
-                self.assertIn('--native', native)
-                self.assertEqual('--update-only' in native, bool(flag))
+                self.assertEqual({call.args[0][0] for call in run.call_args_list}, set() if flag else {'mformat', 'mmd', 'mcopy'})
+                self.assertTrue((self.root / f'host-{layout}-{len(flag)}' / 'install.json').is_file())
             other = out_dir / 'other.img'
             with other.open('wb') as stream:
                 stream.truncate(disk.stat().st_size + 1024 ** 2)

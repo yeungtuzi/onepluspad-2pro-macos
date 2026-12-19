@@ -41,10 +41,10 @@ void *operator new(size_t, void *) noexcept;
 #include "GeniUart.h"
 #include "HciH4.h"
 #include "QcaCodec.h"
-#include "SpmiObserver.h"
+#include "Sm8750SpmiObserver.h"
 
 using namespace sm8750bt;
-using sm8750power::Window;
+using sm8750spmi::Window;
 
 extern "C" {
 // Post-mortem breadcrumb (also in the console log): the last stage reached, negative when it failed there.
@@ -180,12 +180,12 @@ void ioWr(void *, Window w, uint32_t offset, uint32_t value)
   wr32(windowBase(w) + offset, value);
 }
 void ioDelay(void *, unsigned us) { IODelay(us); }
-const sm8750power::Io gIo = {nullptr, ioRd, ioWr, ioDelay};
-sm8750power::Arbiter gArbiter;
+const sm8750spmi::Io gIo = {nullptr, ioRd, ioWr, ioDelay};
+sm8750spmi::Arbiter gArbiter;
 
 bool mapSpmi()
 {
-  using namespace sm8750power;
+  using namespace sm8750spmi;
   if (!mapRegion(gCore, kSpmiCore, kSpmiCoreBytes) || !mapRegion(gCnfg, kSpmiCnfg, kSpmiCnfgBytes) ||
       !mapRegion(gObsv, kSpmiObsv, kSpmiObsvBytes))
     return false;
@@ -205,7 +205,7 @@ BtEn gBtEn;
 
 BtEn readBtEn()
 {
-  using namespace sm8750power;
+  using namespace sm8750spmi;
   BtEn b;
   if (!mapRegion(gCore, kSpmiCore, kSpmiCoreBytes) || !mapRegion(gCnfg, kSpmiCnfg, kSpmiCnfgBytes) ||
       !mapRegion(gObsv, kSpmiObsv, kSpmiObsvBytes)) {
@@ -578,7 +578,7 @@ int wcnVrm(void *, const char *resource, const Sm8750WcnVrmCmd *cmds, unsigned c
 
 int wcnPmic(void *, uint16_t ppid, uint8_t *status, uint8_t *enable, uint8_t *mode, uint16_t *millivolts)
 {
-  using namespace sm8750power;
+  using namespace sm8750spmi;
   if (!mapSpmi()) return -19;
   const Apid found = spmiFindApid(gIo, gArbiter, ppid);
   if (found.apid < 0) return -19;
@@ -593,7 +593,7 @@ int wcnPmic(void *, uint16_t ppid, uint8_t *status, uint8_t *enable, uint8_t *mo
 
 int wcnPmicType(void *, uint16_t ppid, uint8_t *type)
 {
-  using namespace sm8750power;
+  using namespace sm8750spmi;
   if (!mapSpmi()) return -19;
   const Apid found = spmiFindApid(gIo, gArbiter, ppid);
   if (found.apid < 0) return -19;
@@ -631,7 +631,7 @@ int hwBtEnInfo(void *, BtEnInfo *out)
 
 int hwPmicRead(void *, uint8_t reg, uint8_t *value, unsigned bytes)
 {
-  using namespace sm8750power;
+  using namespace sm8750spmi;
   if (!gBtEn.found || !mapSpmi()) return -19;
   return spmiRead(gIo, gBtEn.apid, reg, value, bytes) == ReadResult::ok ? 0 : -5;
 }

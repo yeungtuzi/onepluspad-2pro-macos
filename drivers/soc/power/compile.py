@@ -7,7 +7,7 @@ import runpy
 import tomllib
 
 repo = Path('/project')
-work = Path('/build/audio')
+work = Path('/build/power')
 work.mkdir(exist_ok=True)
 here = Path(__file__).resolve().parent
 board = tomllib.loads((repo/'boards/erhai/board.toml').read_text())['power']
