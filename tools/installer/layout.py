@@ -170,8 +170,8 @@ def plan(table, layout, disk_bytes, *, android_gib=None, linux_gib=None):
     if 'linux' in LAYOUT_SYSTEMS[layout]:
         root_blocks = CFG['linux_root_gib'] * GIB // SECTOR
         if linux_gib is not None:
-            need(isinstance(linux_gib, int) and linux_gib >= CFG['linux_root_gib'] + 8,
-                 f'linux-gib must be at least {CFG["linux_root_gib"] + 8} GiB')
+            need(isinstance(linux_gib, int) and linux_gib >= CFG['linux_root_gib'] + 1,
+                 f'linux-gib must be at least {CFG["linux_root_gib"] + 1} GiB')
             linux_blocks = align(linux_gib * GIB // SECTOR)
         else:
             linux_blocks = ((table.last + 1 - cursor + ALIGN) // (2 * ALIGN)) * ALIGN
